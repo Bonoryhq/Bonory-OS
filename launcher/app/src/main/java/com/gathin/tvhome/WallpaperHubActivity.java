@@ -965,7 +965,7 @@ public final class WallpaperHubActivity extends Activity {
         Config cfg = Config.load(this);
 
         settingsContainer.addView(makeSectionHeader(tr("ПРОЕКТОР", "PROJECTOR"), dp, false));
-        settingsContainer.addView(makeSettingRow(tr("Eco · статичный фон и часы", "Eco · static background and clock"),
+        settingsContainer.addView(makeSettingRow(tr("Eco · стоп-кадр в заставке", "Eco · still screensaver"),
                 onOff(ProjectorEco.enabled(this)), dp, val -> {
             boolean enabled = !ProjectorEco.enabled(this);
             prefs.edit().putBoolean(ProjectorEco.KEY, enabled).apply();

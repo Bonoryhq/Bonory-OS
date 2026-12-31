@@ -1,10 +1,6 @@
 package com.gathin.tvhome;
 
 import android.content.Context;
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
-
 final class ProjectorEco {
     static final String KEY = "projector_eco";
 
@@ -13,9 +9,4 @@ final class ProjectorEco {
                 .getBoolean(KEY, true);
     }
 
-    static List<File> backgrounds(Context context, Config config, boolean eco) {
-        List<File> files = new ArrayList<>(WallpaperPacks.getActiveFiles(context, config));
-        if (eco) files.removeIf(WallpaperPacks::isVideoFile);
-        return files;
-    }
 }

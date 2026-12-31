@@ -141,7 +141,7 @@ final class ClockScene {
         if (!ProjectorEco.enabled(ctx)) handler.postDelayed(tick, MOVE_MS);
         if (showTime || showDate) clockRefresh.start();
         if (wallpaperFile != null && (!wallpaperShown || WallpaperPacks.isVideoFile(wallpaperFile))) loadWallpaper();
-        if (wallpaperFile != null && !WallpaperPacks.isVideoFile(wallpaperFile)) motion.start(ambient);
+        if (!ProjectorEco.enabled(ctx) && wallpaperFile != null && !WallpaperPacks.isVideoFile(wallpaperFile)) motion.start(ambient);
         if (weather != null && showWeather) {
             WeatherWidget.fetchAsync(content.getContext(), (badge, widget) -> {
                 if (visibilityGeneration == visibility && !widget.isEmpty()) {
@@ -171,11 +171,6 @@ final class ClockScene {
      * Call before start(), which starts the decode (again after a stop() that dropped an unfinished one).
      */
     void useHomeWallpaper(Context ctx) {
-        if (ProjectorEco.enabled(ctx)) {
-            glowOff = true;
-            ambient.setBackground(null);
-            return;
-        }
         Config cfg;
         try {
             cfg = Config.load(ctx);
@@ -183,7 +178,7 @@ final class ClockScene {
             return;
         }
         // clock_glow false: plain black behind the clock (OLED); the clock itself still moves every minute.
-        glowOff = !cfg.clockGlow;
+        glowOff = ProjectorEco.enabled(ctx) || !cfg.clockGlow;
         if (glowOff) ambient.setBackground(null);
         if (!cfg.clockWallpaper) return;
         // What Home plays, and Config puts the single wallpaper in it when a theme has no collection.
@@ -222,7 +217,18 @@ final class ClockScene {
             ambient.setBackground(null);
             ambient.setImageDrawable(null);
             motion.stop(ambient);
-            if (videoLayer != null) videoLayer.play(file);
+            if (ProjectorEco.enabled(ambient.getContext())) {
+                // Both bundled live wallpapers have a matching still. No media player in Eco sleep.
+                int poster = 0;
+                switch (file.getName()) {
+                    case "gh_genshin_yae-mikos-moonlit.1920x1080.mp4": poster = R.drawable.eco_moon; break;
+                    case "gh_not_yet_categorized_Video Project 8.mp4": poster = R.drawable.eco_tree; break;
+                }
+                if (poster != 0) {
+                    ambient.setImageDrawable(new LayerDrawable(new Drawable[]{
+                            wallpaperRes.getDrawable(poster, null), new ColorDrawable(wallpaperShade)}));
+                }
+            } else if (videoLayer != null) videoLayer.play(file);
             content.bringToFront();
             if (weather != null) weather.bringToFront();
             return;

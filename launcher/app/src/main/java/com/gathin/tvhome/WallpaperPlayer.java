@@ -73,14 +73,14 @@ final class WallpaperPlayer {
         this.root = root;
         backgroundColor = config.backgroundColor;
         eco = ProjectorEco.enabled(context);
-        files = ProjectorEco.backgrounds(context, config, eco);
+        files = new ArrayList<>(WallpaperPacks.getActiveFiles(context, config));
         int rotMin = WallpaperPacks.getRotationMinutes(context, config.wallpaperRotationMinutes);
-        interval = !eco && rotMin > 0 ? rotMin * 60_000L : 0L;
+        interval = rotMin > 0 ? rotMin * 60_000L : 0L;
         bitmapConfig = !eco && config.wallpaperTrueColor ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
         // The dim is painted into the picture (decode), so no full-screen shade layer is drawn on every frame.
         dimColor = config.wallpaperDim > 0 ? (config.wallpaperDim * 255 / 100) << 24 : 0;
         order = WallpaperPacks.getRotationOrder(context, config.wallpaperOrder);
-        preferences = context.getSharedPreferences(eco ? "eco_rotation" : "wallpaper_rotation", Context.MODE_PRIVATE);
+        preferences = context.getSharedPreferences("wallpaper_rotation", Context.MODE_PRIVATE);
         moods = config.wallpaperMoods;
         latitude = moods.isEmpty() ? "" : context.getString(R.string.latitude);
         longitude = moods.isEmpty() ? "" : context.getString(R.string.longitude);
@@ -106,7 +106,7 @@ final class WallpaperPlayer {
         if (config.wallpaperEnabled && !files.isEmpty()) {
             root.addView(image, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            videoLayer = eco ? null : new LiveVideoLayer(context, root, 1);
+            videoLayer = new LiveVideoLayer(context, root, 1);
             if (videoLayer != null) videoLayer.setVolume(WallpaperPacks.getVolume(context));
             showFirst();
         } else {
@@ -161,10 +161,10 @@ final class WallpaperPlayer {
     void reloadFromPacks(Context context, Config config) {
         if (closed) return;
         int rotMin = WallpaperPacks.getRotationMinutes(context, config.wallpaperRotationMinutes);
-        interval = !eco && rotMin > 0 ? rotMin * 60_000L : 0L;
+        interval = rotMin > 0 ? rotMin * 60_000L : 0L;
         order = WallpaperPacks.getRotationOrder(context, config.wallpaperOrder);
         if (videoLayer != null) videoLayer.setVolume(WallpaperPacks.getVolume(context));
-        List<File> nextFiles = ProjectorEco.backgrounds(context, config, eco);
+        List<File> nextFiles = new ArrayList<>(WallpaperPacks.getActiveFiles(context, config));
         boolean changedCollection = !files.equals(nextFiles);
         if (changedCollection) {
             collectionGeneration++;
@@ -201,7 +201,10 @@ final class WallpaperPlayer {
 
     void stop() {
         active = false;
-        if (videoLayer != null) videoLayer.pause();
+        if (videoLayer != null) {
+            if (eco) videoLayer.stop();
+            else videoLayer.pause();
+        }
         motion.stop(image);
     }
 
