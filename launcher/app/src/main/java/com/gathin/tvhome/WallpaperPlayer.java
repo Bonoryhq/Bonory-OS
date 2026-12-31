@@ -76,7 +76,7 @@ final class WallpaperPlayer {
         files = ProjectorEco.backgrounds(context, config, eco);
         int rotMin = WallpaperPacks.getRotationMinutes(context, config.wallpaperRotationMinutes);
         interval = !eco && rotMin > 0 ? rotMin * 60_000L : 0L;
-        bitmapConfig = config.wallpaperTrueColor ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
+        bitmapConfig = !eco && config.wallpaperTrueColor ? Bitmap.Config.ARGB_8888 : Bitmap.Config.RGB_565;
         // The dim is painted into the picture (decode), so no full-screen shade layer is drawn on every frame.
         dimColor = config.wallpaperDim > 0 ? (config.wallpaperDim * 255 / 100) << 24 : 0;
         order = WallpaperPacks.getRotationOrder(context, config.wallpaperOrder);

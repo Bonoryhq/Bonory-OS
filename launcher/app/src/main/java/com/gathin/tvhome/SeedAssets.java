@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * Unpacks bundled user config, wallpapers, and live packs from APK assets/seed/
+ * Unpacks bundled user config, and static wallpapers from APK assets/seed/
  * on first launch so the APK is self-contained on any TV.
  */
 final class SeedAssets {
@@ -39,18 +39,6 @@ final class SeedAssets {
             copyAssetDir(am, "seed/wallpapers", wallpapersDir);
         }
 
-        String seedPackId = "pack_1796652873616";
-        File seedPackDir = new File(new File(filesDir, "packs"), seedPackId);
-        SharedPreferences packsPrefs = context.getSharedPreferences("wallpaper_packs", Context.MODE_PRIVATE);
-        if (!seedPackDir.exists() && !packsPrefs.contains("home_pack")) {
-            copyAssetDir(am, "seed/packs/" + seedPackId, seedPackDir);
-            Set<String> custom = new HashSet<>(packsPrefs.getStringSet("custom_packs", Collections.emptySet()));
-            custom.add(seedPackId + "|анимация");
-            packsPrefs.edit()
-                    .putString("home_pack", seedPackId)
-                    .putStringSet("custom_packs", custom)
-                    .apply();
-        }
     }
 
     private static void copyAssetDir(AssetManager am, String assetPath, File dstDir) {
