@@ -8,5 +8,6 @@ LOCAL_PRODUCT_MODULE := true
 LOCAL_SRC_FILES := BonoryHome.apk
 LOCAL_CERTIFICATE := PRESIGNED
 LOCAL_SDK_VERSION := 34
+LOCAL_OPTIONAL_USES_LIBRARIES := androidx.window.extensions androidx.window.sidecar
 LOCAL_DEX_PREOPT := false
 include $(BUILD_PREBUILT)
