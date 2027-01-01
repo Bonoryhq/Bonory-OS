@@ -78,13 +78,34 @@ final class LiveVideoLayer implements TextureView.SurfaceTextureListener {
         textureView.setVisibility(View.GONE);
     }
 
+    private String ecoAsset(File file) {
+        if (volume != 0f || !ProjectorEco.enabled(textureView.getContext())
+                || !"pack_1796652873616".equals(file.getParentFile().getName())) return null;
+        switch (file.getName()) {
+            case "gh_genshin_yae-mikos-moonlit.1920x1080.mp4": return "eco/moon.mp4";
+            case "gh_not_yet_categorized_Video Project 8.mp4": return "eco/tree.mp4";
+            default: return null;
+        }
+    }
+
     private void startMediaPlayer() {
         releasePlayer();
         if (pendingFile == null || surface == null) return;
         try {
             MediaPlayer mp = new MediaPlayer();
             player = mp;
-            mp.setDataSource(pendingFile.getAbsolutePath());
+            String asset = ecoAsset(pendingFile);
+            if (asset == null) {
+                mp.setDataSource(pendingFile.getAbsolutePath());
+            } else {
+                try (android.content.res.AssetFileDescriptor fd =
+                             textureView.getContext().getAssets().openFd(asset)) {
+                    mp.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+                } catch (java.io.IOException unavailable) {
+                    mp.reset();
+                    mp.setDataSource(pendingFile.getAbsolutePath());
+                }
+            }
             mp.setSurface(surface);
             mp.setLooping(true);
             mp.setVolume(volume, volume);
