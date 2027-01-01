@@ -160,6 +160,10 @@ final class ClockScene {
         content.animate().cancel();
         motion.stop(ambient);
         if (videoLayer != null) videoLayer.stop();
+        if (ProjectorEco.enabled(ambient.getContext())) {
+            ambient.setImageDrawable(null);
+            wallpaperShown = false;
+        }
         wallpaperGeneration++;   // a decode still running must not attach its picture to a stopped scene
     }
 
@@ -225,8 +229,25 @@ final class ClockScene {
                     case "gh_not_yet_categorized_Video Project 8.mp4": poster = R.drawable.eco_tree; break;
                 }
                 if (poster != 0) {
-                    ambient.setImageDrawable(new LayerDrawable(new Drawable[]{
-                            wallpaperRes.getDrawable(poster, null), new ColorDrawable(wallpaperShade)}));
+                    final int resource = poster;
+                    final int ticket = ++wallpaperGeneration;
+                    final int shade = wallpaperShade;
+                    final Resources resources = wallpaperRes;
+                    new Thread(() -> {
+                        BitmapFactory.Options options = new BitmapFactory.Options();
+                        options.inPreferredConfig = Bitmap.Config.RGB_565;
+                        options.inScaled = false;
+                        Bitmap still = BitmapFactory.decodeResource(resources, resource, options);
+                        if (still == null) return;
+                        handler.post(() -> {
+                            if (ticket != wallpaperGeneration) {
+                                still.recycle();
+                                return;
+                            }
+                            ambient.setImageDrawable(new LayerDrawable(new Drawable[]{
+                                    new BitmapDrawable(resources, still), new ColorDrawable(shade)}));
+                        });
+                    }, "eco-poster").start();
                 }
             } else if (videoLayer != null) videoLayer.play(file);
             content.bringToFront();

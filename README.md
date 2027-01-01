@@ -1,6 +1,6 @@
 # Bonory OS Lite
 
-Экспериментальный домашний экран для Android-проекторов. Первая целевая модель — Stellamore X8 Smart на Amlogic T950S. Версия 0.1.0 устанавливается как отдельное приложение `com.bonory.projector`. Для установки не нужна перепрошивка.
+Экспериментальный домашний экран для Android-проекторов. Первая целевая модель — Stellamore X8 Smart на Amlogic T950S. Версия 0.1.1 с AirPlay использует отдельный пакет `com.bonory.projector.airplay` для параллельной установки с 0.1.0. Для установки не нужна перепрошивка.
 
 ## Режим Eco
 
@@ -10,7 +10,7 @@
 
 ## Сборки
 
-[GitHub Actions](https://github.com/Bonoryhq/Bonory-OS/actions/workflows/projector.yml) собирает два варианта для предварительной оценки. Выберите один. Они используют один идентификатор приложения, а ключ отладочной подписи может меняться между сборками.
+[GitHub Actions](https://github.com/Bonoryhq/Bonory-OS/actions/workflows/projector.yml) собирает два варианта для предварительной оценки. Lite использует пакет com.bonory.projector. Вариант AirPlay оптимизируется R8 и освобождает графику скрытого домашнего экрана в режиме Eco.
 
 - **Bonory-OS-Lite** — лаунчер без встроенного приёмника AirPlay.
 - **Bonory-OS-AirPlay** — тот же лаунчер с приёмником AirPlay.

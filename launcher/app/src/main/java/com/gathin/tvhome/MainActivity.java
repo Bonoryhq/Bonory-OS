@@ -1404,7 +1404,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // changes. Read the level now that Home is gone, so the tiles go even when the callback came too early.
         android.app.ActivityManager.RunningAppProcessInfo state = new android.app.ActivityManager.RunningAppProcessInfo();
         android.app.ActivityManager.getMyMemoryState(state);
-        if (MemoryTrimPolicy.shouldRelease(state.lastTrimLevel, started)) onTrimMemory(state.lastTrimLevel);
+        // Eco reuses the normal return-to-Home reload path. Never remove tiles from a visible Home.
+        if (ProjectorEco.enabled(this) || MemoryTrimPolicy.shouldRelease(state.lastTrimLevel, started)) {
+            releaseHiddenHome();
+        }
     }
 
     /**
@@ -1418,6 +1421,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // RUNNING_LOW and CRITICAL also arrive while Home is visible when an accessibility service keeps the
         // process in the foreground; never blank the screen the owner is looking at.
         if (!MemoryTrimPolicy.shouldRelease(level, started)) return;
+        releaseHiddenHome();
+    }
+
+    private void releaseHiddenHome() {
+        if (started || grid == null || adapter == null || grid.getAdapter() == null) return;
+        heroArt.setImageDrawable(null);
         adapter.clear();
         // Detach the adapter too: with Home stopped no layout pass runs, so the tile views (and the bitmaps
         // they hold) would stay attached until Home comes back. setAdapter(null) recycles them now.

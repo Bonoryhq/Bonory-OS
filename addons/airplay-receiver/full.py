@@ -69,7 +69,7 @@ s = re.sub(r'    if \(localProps.containsKey\("storeFile"\)\) \{.*?\n    \}\n', 
         }
     }
 ''', s, count=1, flags=re.S)
-s = s.replace('applicationId = "com.boonory.airplay.receiver"', 'applicationId = "' + ("com.bonory.projector.qa" if qa else "com.bonory.projector") + '"')
+s = s.replace('applicationId = "com.boonory.airplay.receiver"', 'applicationId = "' + ("com.bonory.projector.qa" if qa else "com.bonory.projector.airplay") + '"')
 s = s.replace("minSdk = 23", "minSdk = 26").replace("targetSdk = 37", "targetSdk = 34")
 s = s.replace("versionCode = 37", f"versionCode = {code}").replace('versionName = "0.0.37-boonory"', f'versionName = "{version}"')
 s = s.replace('signingConfigs.findByName("release")?.let { signingConfig = it }', 'signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")')
