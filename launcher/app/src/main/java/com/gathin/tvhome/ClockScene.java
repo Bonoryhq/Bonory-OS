@@ -97,8 +97,8 @@ final class ClockScene {
         ambient = root.findViewById(R.id.dreamAmbient);
         ViewGroup ambientParent = (ambient != null && ambient.getParent() instanceof ViewGroup)
                 ? (ViewGroup) ambient.getParent() : null;
-        videoLayer = (!ProjectorEco.enabled(root.getContext()) && ambientParent instanceof FrameLayout)
-                ? new LiveVideoLayer(root.getContext(), (FrameLayout) ambientParent, 1) : null;
+        videoLayer = (ambientParent instanceof FrameLayout)
+                ? new LiveVideoLayer(root.getContext(), (FrameLayout) ambientParent, 0) : null;
         glow = new GradientDrawable();
         glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
         ambient.setBackground(glow);
@@ -138,7 +138,9 @@ final class ClockScene {
         content.bringToFront();
         if (weather != null) weather.bringToFront();
         handler.removeCallbacks(tick);
-        if (!ProjectorEco.enabled(ctx)) handler.postDelayed(tick, MOVE_MS);
+        if (!ProjectorEco.enabled(ctx) || (rotation != null && rotationMs > 0 && rotation.size() > 1)) {
+            handler.postDelayed(tick, MOVE_MS);
+        }
         if (showTime || showDate) clockRefresh.start();
         if (wallpaperFile != null && (!wallpaperShown || WallpaperPacks.isVideoFile(wallpaperFile))) loadWallpaper();
         if (!ProjectorEco.enabled(ctx) && wallpaperFile != null && !WallpaperPacks.isVideoFile(wallpaperFile)) motion.start(ambient);
@@ -218,38 +220,12 @@ final class ClockScene {
         File file = wallpaperFile;
         if (file != null && WallpaperPacks.isVideoFile(file)) {
             wallpaperShown = true;
-            ambient.setBackground(null);
-            ambient.setImageDrawable(null);
+            wallpaperGeneration++;
             motion.stop(ambient);
-            if (ProjectorEco.enabled(ambient.getContext())) {
-                // Both bundled live wallpapers have a matching still. No media player in Eco sleep.
-                int poster = 0;
-                switch (file.getName()) {
-                    case "gh_genshin_yae-mikos-moonlit.1920x1080.mp4": poster = R.drawable.eco_moon; break;
-                    case "gh_not_yet_categorized_Video Project 8.mp4": poster = R.drawable.eco_tree; break;
-                }
-                if (poster != 0) {
-                    final int resource = poster;
-                    final int ticket = ++wallpaperGeneration;
-                    final int shade = wallpaperShade;
-                    final Resources resources = wallpaperRes;
-                    new Thread(() -> {
-                        BitmapFactory.Options options = new BitmapFactory.Options();
-                        options.inPreferredConfig = Bitmap.Config.RGB_565;
-                        options.inScaled = false;
-                        Bitmap still = BitmapFactory.decodeResource(resources, resource, options);
-                        if (still == null) return;
-                        handler.post(() -> {
-                            if (ticket != wallpaperGeneration) {
-                                still.recycle();
-                                return;
-                            }
-                            ambient.setImageDrawable(new LayerDrawable(new Drawable[]{
-                                    new BitmapDrawable(resources, still), new ColorDrawable(shade)}));
-                        });
-                    }, "eco-poster").start();
-                }
-            } else if (videoLayer != null) videoLayer.play(file);
+            // Keep the existing dim layer above the video and below the clock.
+            ambient.setImageDrawable(null);
+            ambient.setBackgroundColor(wallpaperShade);
+            if (videoLayer != null) videoLayer.play(file);
             content.bringToFront();
             if (weather != null) weather.bringToFront();
             return;

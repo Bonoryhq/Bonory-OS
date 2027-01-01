@@ -150,9 +150,10 @@ final class LiveVideoLayer implements TextureView.SurfaceTextureListener {
     private void releasePlayer() {
         prepared = false;
         if (player != null) {
-            try { player.stop(); } catch (Throwable ignored) {}
-            try { player.release(); } catch (Throwable ignored) {}
+            // release() is valid even while prepareAsync() is pending.
+            MediaPlayer previous = player;
             player = null;
+            previous.release();
         }
     }
 

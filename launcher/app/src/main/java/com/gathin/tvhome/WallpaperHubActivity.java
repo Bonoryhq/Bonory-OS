@@ -1,6 +1,8 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.os.Build;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -106,6 +108,7 @@ public final class WallpaperHubActivity extends Activity {
     private EditText newPackInput;
     private TextView btnCreatePackConfirm;
     private LinearLayout settingsContainer;
+    private TextView projectorStatus;
     private View widgetSettingsReturnRow;
 
     private boolean showingPacksManager = false;
@@ -297,6 +300,7 @@ public final class WallpaperHubActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (page == Page.SETTINGS) refreshProjectorStatus();
         if (page == Page.SCENES && selectedPreview != null) {
             activePreviewId = "";
             showPreview(selectedPreview);
@@ -349,6 +353,7 @@ public final class WallpaperHubActivity extends Activity {
         widgetSettingsReturnRow = null;
         if (showingPacksManager) togglePacksManager(false);
         page = next;
+        if (next == Page.SETTINGS) refreshProjectorStatus();
         scenesPage.setVisibility(next == Page.SCENES ? View.VISIBLE : View.GONE);
         widgetsPage.setVisibility(next == Page.WIDGETS ? View.VISIBLE : View.GONE);
         settingsPage.setVisibility(next == Page.SETTINGS ? View.VISIBLE : View.GONE);
@@ -958,28 +963,52 @@ public final class WallpaperHubActivity extends Activity {
         });
     }
 
+    private void refreshProjectorStatus() {
+        if (projectorStatus == null) return;
+        ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        if (manager == null) return;
+        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+        manager.getMemoryInfo(info);
+        projectorStatus.setText(tr("ПРОЕКТОР", "PROJECTOR") + " · " + Build.MODEL
+                + " · Android " + Build.VERSION.RELEASE + tr(" · ОЗУ доступно ", " · RAM available ")
+                + (info.availMem >> 20) + " / " + (info.totalMem >> 20) + tr(" МБ", " MB"));
+    }
+
+    private void addProjectorShortcut(String title, String pkg, String activity, float dp) {
+        settingsContainer.addView(makeSettingRow(title, tr("Открыть", "Open"), dp, val -> {
+            try {
+                startActivity(new Intent().setClassName(pkg, pkg + "." + activity));
+            } catch (ActivityNotFoundException | SecurityException unavailable) {
+                openSettingsActivity(SystemSettings.intent(this, Settings.ACTION_SETTINGS));
+            }
+        }));
+    }
+
+    private String ecoVideoLabel(boolean enabled) {
+        return enabled ? "Eco · 720p20" : tr("Оригинал", "Original");
+    }
+
     private void buildSettingsTab() {
         settingsContainer.removeAllViews();
         float dp = getResources().getDisplayMetrics().density;
         SharedPreferences prefs = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
         Config cfg = Config.load(this);
 
-        settingsContainer.addView(makeSectionHeader(tr("ПРОЕКТОР", "PROJECTOR"), dp, false));
-        settingsContainer.addView(makeSettingRow(tr("Eco · стоп-кадр в заставке", "Eco · still screensaver"),
-                onOff(ProjectorEco.enabled(this)), dp, val -> {
+        projectorStatus = makeSectionHeader(tr("ПРОЕКТОР", "PROJECTOR"), dp, false);
+        settingsContainer.addView(projectorStatus);
+        if (page == Page.SETTINGS) refreshProjectorStatus();
+        addProjectorShortcut(tr("Настройки проекции", "Projection settings"),
+                "com.android.tv.settings", "device.ProjectorSettingActivity", dp);
+        String tvSettings = "com.droidlogic.tv.settings";
+        addProjectorShortcut(tr("Источники · HDMI", "Inputs · HDMI"), tvSettings, "TvSourceActivity", dp);
+        addProjectorShortcut(tr("Режим изображения", "Picture mode"), tvSettings, "pqsettings.PictureModeActivity", dp);
+        addProjectorShortcut(tr("Звук проектора", "Projector sound"), tvSettings, "SoundActivity", dp);
+        settingsContainer.addView(makeSettingRow(tr("Живые обои в часах", "Live wallpaper in clock mode"),
+                ecoVideoLabel(ProjectorEco.enabled(this)), dp, val -> {
             boolean enabled = !ProjectorEco.enabled(this);
             prefs.edit().putBoolean(ProjectorEco.KEY, enabled).apply();
-            setRowValue(val, onOff(enabled));
+            setRowValue(val, ecoVideoLabel(enabled));
             markLayoutChanged();
-        }));
-        settingsContainer.addView(makeSettingRow(tr("Настройки проекции", "Projection settings"),
-                tr("Открыть", "Open"), dp, val -> {
-            try {
-                startActivity(new Intent().setClassName("com.android.tv.settings",
-                        "com.android.tv.settings.device.ProjectorSettingActivity"));
-            } catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
-                openSettingsActivity(SystemSettings.intent(this, Settings.ACTION_SETTINGS));
-            }
         }));
         settingsContainer.addView(makeSectionHeader(tr("ДОК", "DOCK"), dp, false));
         addIntSetting(tr("Колонок в доке", "Dock Columns"), "columns",
